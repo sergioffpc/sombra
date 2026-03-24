@@ -115,7 +115,7 @@ impl<'a> Light<'a> {
                 }
             }
             Light::Directional { d, i } => {
-                let wi = UnitVector3::new_normalize(-d.into_inner());
+                let wi = *d;
                 let cos_surface = n.dot(&wi).max(0.0);
                 let radiance = *i * cos_surface;
                 // distance is MAX so shadow rays cover the entire scene
@@ -181,4 +181,3 @@ pub struct LightSample {
     /// Set to `f32::MAX` for directional lights.
     pub distance: f32,
 }
-
