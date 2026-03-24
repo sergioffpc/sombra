@@ -58,6 +58,38 @@ impl Material for LambertianMaterial {
     }
 }
 
+/// A pure emissive material for area lights.
+///
+/// Emits a constant radiance from the surface but does not scatter
+/// incoming light. Rays that hit this surface see the emitted color
+/// but do not bounce further.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EmissiveMaterial {
+    emission: Spectrum,
+}
+
+impl EmissiveMaterial {
+    pub fn new(emission: Spectrum) -> Self {
+        Self { emission }
+    }
+}
+
+impl Material for EmissiveMaterial {
+    fn emit(&self) -> Spectrum {
+        self.emission
+    }
+
+    fn sample_scatter(
+        &self,
+        _ray: &Ray,
+        _n: &UnitVector3<f32>,
+        _sampler: &mut dyn Sampler,
+    ) -> Option<ScatterSample> {
+        // Pure emitter — absorbs all incoming light.
+        None
+    }
+}
+
 /// Samples a direction on the hemisphere with a cosine-weighted distribution.
 ///
 /// Produces directions biased towards the normal, matching the
