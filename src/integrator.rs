@@ -27,7 +27,7 @@ impl<'a> PathIntegrator<'a> {
         }
 
         let Some(intersection) = self.spatial.intersect(ray, &(f32::EPSILON..=f32::MAX)) else {
-            return Spectrum::WHITE;
+            return Spectrum::BLACK;
         };
 
         let instance = &intersection.instance;
