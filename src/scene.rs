@@ -71,7 +71,7 @@ impl<'a> Instance<'a> {
     pub fn new(
         primitive: &'a dyn Primitive,
         material: &'a dyn Material,
-        object_to_world: Affine3<f32>,
+        object_to_world: &Affine3<f32>,
     ) -> Self {
         let world_to_object = object_to_world.inverse();
         let normal_to_world = world_to_object

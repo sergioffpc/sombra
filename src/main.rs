@@ -21,10 +21,10 @@ use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberI
 #[command(author, version, about = "A physically-based path tracer")]
 struct Args {
     /// Image width in pixels
-    #[arg(long, default_value_t = 512)]
+    #[arg(long, default_value_t = 1280)]
     width: u32,
     /// Image height in pixels
-    #[arg(long, default_value_t = 512)]
+    #[arg(long, default_value_t = 720)]
     height: u32,
     /// Number of samples per pixel
     #[arg(long, default_value_t = 64)]
@@ -83,7 +83,7 @@ fn make_wall<'a>(
     let sx = r * size.0;
     let sy = n;
     let sz = u * size.1;
-    Instance::new(quad, material, affine_from_columns(sx, sy, sz, center))
+    Instance::new(quad, material, &affine_from_columns(sx, sy, sz, center))
 }
 
 fn main() {
@@ -101,7 +101,7 @@ fn main() {
     // ── Camera ───────────────────────────────────────────────────
     // Looking down -Z from just outside the front opening.
     let camera = PinholeCamera::new(
-        1.0,                         // square aspect ratio
+        16.0 / 9.0,
         std::f32::consts::FRAC_PI_3, // 60° vertical FOV
         Translation3::new(0.0, 0.0, 3.8).into(),
     );
@@ -189,7 +189,7 @@ fn main() {
     let light_instance = Instance::new(
         &quad,
         &light_mat,
-        affine_from_columns(
+        &affine_from_columns(
             Vector3::new(0.6, 0.0, 0.0),  // X scale
             Vector3::new(0.0, -1.0, 0.0), // normal = -Y
             Vector3::new(0.0, 0.0, 0.6),  // Z scale
@@ -209,7 +209,7 @@ fn main() {
         Vector3::new(0.0, 0.0, 0.5),
         Vector3::new(-0.4, -0.5, -0.2),
     );
-    let left_sphere = Instance::new(&sphere, &blue_sphere_mat, left_sphere_transform);
+    let left_sphere = Instance::new(&sphere, &blue_sphere_mat, &left_sphere_transform);
     scene.add_instance(left_sphere);
 
     // Right sphere — smaller, sits on the floor
@@ -219,7 +219,7 @@ fn main() {
         Vector3::new(0.0, 0.0, 0.35),
         Vector3::new(0.45, -0.65, 0.3),
     );
-    let right_sphere = Instance::new(&sphere, &yellow_sphere_mat, right_sphere_transform);
+    let right_sphere = Instance::new(&sphere, &yellow_sphere_mat, &right_sphere_transform);
     scene.add_instance(right_sphere);
 
     // ── Build acceleration structure ─────────────────────────────
