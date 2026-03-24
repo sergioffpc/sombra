@@ -63,7 +63,7 @@ impl Material for LambertianMaterial {
 /// Produces directions biased towards the normal, matching the
 /// Lambertian BRDF importance sampling (pdf = cos_theta / pi).
 #[inline(always)]
-fn cosine_sample_hemisphere(n: &Vector3<f32>, sampler: &mut dyn Sampler) -> UnitVector3<f32> {
+fn cosine_sample_hemisphere(n: &UnitVector3<f32>, sampler: &mut dyn Sampler) -> UnitVector3<f32> {
     let (u, v) = sampler.sample_uv();
 
     // Concentric disk mapping
@@ -74,7 +74,7 @@ fn cosine_sample_hemisphere(n: &Vector3<f32>, sampler: &mut dyn Sampler) -> Unit
     let z = (1.0 - u).sqrt();
 
     // Build orthonormal basis around normal
-    let w = n.normalize();
+    let w = n;
     let a = if w.x.abs() > 0.9 {
         Vector3::y()
     } else {
@@ -83,5 +83,5 @@ fn cosine_sample_hemisphere(n: &Vector3<f32>, sampler: &mut dyn Sampler) -> Unit
     let t = w.cross(&a).normalize();
     let b = w.cross(&t);
 
-    UnitVector3::new_unchecked(t * x + b * y + w * z)
+    UnitVector3::new_unchecked(t * x + b * y + w.into_inner() * z)
 }
