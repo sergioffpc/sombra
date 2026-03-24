@@ -111,6 +111,72 @@ impl Collidable for SpherePrimitive {
     }
 }
 
+/// A unit quad in the XZ plane, centered at the origin.
+///
+/// Spans `[-0.5, 0.5]` in X and Z, at Y = 0, facing +Y.
+/// Use object-to-world transforms to position, orient, and scale
+/// the quad to form walls, floors, ceilings, and light panels.
+pub struct QuadPrimitive;
+
+impl Primitive for QuadPrimitive {
+    fn bounds(&self) -> BoundingBox {
+        // Thin slab so the BVH doesn't degenerate on a zero-volume box.
+        BoundingBox {
+            min: Point3::new(-0.5, -0.001, -0.5),
+            max: Point3::new(0.5, 0.001, 0.5),
+        }
+    }
+
+    fn sample_surface(&self, sampler: &mut dyn Sampler) -> SurfaceSample {
+        let (u, v) = sampler.sample_uv();
+        SurfaceSample {
+            p: Point3::new(u - 0.5, 0.0, v - 0.5),
+            n: UnitVector3::new_unchecked(Vector3::y()),
+        }
+    }
+
+    fn surface_area(&self, transform: &Matrix4<f32>) -> f32 {
+        // The object-space quad is 1×1. In world space the area scales
+        // by the magnitude of the cross product of the two edge vectors.
+        let edge_x = transform.transform_vector(&Vector3::new(1.0, 0.0, 0.0));
+        let edge_z = transform.transform_vector(&Vector3::new(0.0, 0.0, 1.0));
+        edge_x.cross(&edge_z).norm()
+    }
+}
+
+impl Collidable for QuadPrimitive {
+    fn collides(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> Option<Collision> {
+        // The quad lies in the XZ plane at Y = 0.
+        // Intersect ray with Y = 0 plane.
+        if ray.d.y.abs() < f32::EPSILON {
+            return None; // Ray parallel to quad
+        }
+        let t = -ray.o.y / ray.d.y;
+        if !interval.contains(&t) {
+            return None;
+        }
+        let p = ray.at(t);
+        // Check if hit point is within the unit quad bounds
+        if p.x < -0.5 || p.x > 0.5 || p.z < -0.5 || p.z > 0.5 {
+            return None;
+        }
+        let n = UnitVector3::new_unchecked(Vector3::y());
+        Some(Collision { p, n, t })
+    }
+
+    fn collides_p(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> bool {
+        if ray.d.y.abs() < f32::EPSILON {
+            return false;
+        }
+        let t = -ray.o.y / ray.d.y;
+        if !interval.contains(&t) {
+            return false;
+        }
+        let p = ray.at(t);
+        p.x >= -0.5 && p.x <= 0.5 && p.z >= -0.5 && p.z <= 0.5
+    }
+}
+
 /// Solves the quadratic equation `a*t² + 2*half_b*t + c = 0`.
 ///
 /// Returns the two roots ordered as `(t0, t1)` where `t0 <= t1`,
