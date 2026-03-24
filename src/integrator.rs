@@ -33,15 +33,17 @@ impl<'a> PathIntegrator<'a> {
         let instance = &intersection.instance;
         let collision = &intersection.collision;
 
-        let emitted_light = instance.emit();
+        // TODO: Until we implement MIS, the simplest fix is to only count emission on the first bounce (depth == max_depth)
+        // and skip emitted_light on subsequent bounces where NEE is active.
+        let emitted_light = if depth == self.max_depth {
+            instance.emit()
+        } else {
+            Spectrum::BLACK
+        };
         let Some(scatter_sample) = instance.sample_scatter(ray, &collision.n, sampler) else {
             return emitted_light;
         };
 
-        // TODO: MIS MIS combina múltiplas estratégias de amostragem usando pesos que minimizam a variância. No path tracer tens duas estratégias:
-        // BSDF sampling — o scatter atual
-        // Light sampling — o NEE atual
-        // O peso MIS mais comum é o power heuristic:
         let direct_light = self
             .scene
             .lights_iter()
@@ -49,14 +51,10 @@ impl<'a> PathIntegrator<'a> {
                 let light_sample = light.sample_light(&collision.p, &collision.n, sampler);
 
                 let shadow_ray = Ray::new_unchecked(collision.p, light_sample.wi.into_inner());
-                if self
-                    .spatial
-                    .intersect(
-                        &shadow_ray,
-                        &(f32::EPSILON..=(light_sample.distance - f32::EPSILON)),
-                    )
-                    .is_none()
-                {
+                if !self.spatial.intersect_p(
+                    &shadow_ray,
+                    &(f32::EPSILON..=(light_sample.distance - f32::EPSILON)),
+                ) {
                     acc + scatter_sample.attenuation * light_sample.radiance
                 } else {
                     acc

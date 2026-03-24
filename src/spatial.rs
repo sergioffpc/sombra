@@ -14,6 +14,10 @@ use crate::{
 pub trait SpatialPartition: Sync {
     /// Returns the closest intersection of the ray within the given interval, if any.
     fn intersect(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> Option<Intersection<'_>>;
+
+    /// Returns the closest intersection of the ray within the given interval,
+    /// without computing full collision details.
+    fn intersect_p(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> bool;
 }
 
 /// The result of a ray intersection query against a [`SpatialPartition`].
@@ -173,6 +177,7 @@ impl<'a> BvhSpatial<'a> {
 
         let at = partitioner.split(&instances);
         if at == 0 || at == instances.len() {
+            progress.inc(instances.len() as u64);
             return BvhNode::Leaf { bounds, instances };
         }
 
@@ -189,6 +194,10 @@ impl<'a> BvhSpatial<'a> {
 impl<'a> SpatialPartition for BvhSpatial<'a> {
     fn intersect(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> Option<Intersection<'_>> {
         self.root.intersect(ray, interval)
+    }
+
+    fn intersect_p(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> bool {
+        self.root.intersect_p(ray, interval)
     }
 }
 
@@ -255,5 +264,26 @@ impl<'a> BvhNode<'a> {
             _ => None,
         }
     }
-}
 
+    // Tests whether any intersection exists within the interval, without
+    /// computing full collision details.
+    ///
+    /// This is the predicate counterpart of [`intersect`](BvhNode::intersect),
+    /// intended as a fast path for shadow and occlusion rays where only the
+    /// existence of an intersection matters.
+    fn intersect_p(&self, ray: &Ray, interval: &RangeInclusive<f32>) -> bool {
+        match self {
+            BvhNode::Leaf { bounds, instances } if bounds.collides_p(ray, interval) => instances
+                .iter()
+                .any(|instance| instance.collides_p(ray, interval)),
+            BvhNode::Branch {
+                bounds,
+                left,
+                right,
+            } if bounds.collides_p(ray, interval) => {
+                left.intersect_p(ray, interval) || right.intersect_p(ray, interval)
+            }
+            _ => false,
+        }
+    }
+}

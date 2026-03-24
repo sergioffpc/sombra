@@ -15,24 +15,29 @@ use std::ops::RangeInclusive;
 /// delegated to a [`SpatialPartition`] (e.g. BVH) built from its instances.
 #[derive(Default)]
 pub struct Scene<'a> {
-    surfaces: Vec<Instance<'a>>,
+    instances: Vec<Instance<'a>>,
     lights: Vec<Light<'a>>,
 }
 
 impl<'a> Scene<'a> {
-    /// Adds a surface instance to the scene.
-    pub fn add_surface(&mut self, surface: Instance<'a>) {
-        self.surfaces.push(surface)
-    }
-
-    /// Returns an iterator over all surface instances in the scene.
-    pub fn surfaces_iter(&self) -> impl Iterator<Item = &Instance<'_>> {
-        self.surfaces.iter()
+    /// Adds a primitive instance to the scene.
+    pub fn add_instance(&mut self, instance: Instance<'a>) {
+        self.instances.push(instance)
     }
 
     /// Adds a light instance to the scene.
     pub fn add_light(&mut self, light: Light<'a>) {
         self.lights.push(light)
+    }
+
+    /// Returns an iterator over all surfaces in the scene.
+    pub fn surfaces_iter(&self) -> impl Iterator<Item = &Instance<'_>> {
+        self.instances
+            .iter()
+            .chain(self.lights.iter().filter_map(|light| match light {
+                Light::Area { instance } => Some(instance),
+                _ => None,
+            }))
     }
 
     /// Returns an iterator over all light instances in the scene.

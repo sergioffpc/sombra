@@ -7,7 +7,6 @@ use sombra::{
     camera::{Camera, PinholeCamera},
     film::{Film, Pixel, UnweightedPixel},
     integrator::{Integrator, PathIntegrator},
-    light::Light,
     material::LambertianMaterial,
     primitive::SpherePrimitive,
     sampler::{RandomSampler, Sampler},
@@ -53,15 +52,8 @@ fn main() {
     let lambertian_material = LambertianMaterial::new(Spectrum::BLUE);
     let sphere_instance =
         Instance::new(&sphere_primitive, &lambertian_material, Affine3::identity());
-    scene.add_surface(sphere_instance);
-
-    let surfaces = scene
-        .surfaces_iter()
-        .chain(scene.lights_iter().filter_map(|light| match light {
-            Light::Area { instance } => Some(instance),
-            _ => None,
-        }))
-        .collect::<Vec<_>>();
+    scene.add_instance(sphere_instance);
+    let surfaces = scene.surfaces_iter().collect::<Vec<_>>();
 
     let multi = MultiProgress::new();
     let style =
