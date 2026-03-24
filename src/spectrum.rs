@@ -153,3 +153,10 @@ impl std::ops::DivAssign<f32> for Spectrum {
     }
 }
 
+impl std::ops::Mul<Spectrum> for f32 {
+    type Output = Spectrum;
+    #[inline(always)]
+    fn mul(self, rhs: Spectrum) -> Self::Output {
+        Spectrum::new(self * rhs.r, self * rhs.g, self * rhs.b)
+    }
+}
